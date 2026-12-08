@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Área do Aluno - Discipulado IPB</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f6ef;color:#2f3b22;display:flex;min-height:100vh}
+    .app-layout{display:flex;width:100%}
+    .sidebar{width:280px;background:#3d4f21;color:#f8fafc;padding:20px 15px;height:100vh;position:sticky;top:0;overflow-y:auto;flex-shrink:0;border-right:1px solid #556b2f}
+    .sidebar.collapsed{width:60px;padding:15px 10px;overflow-x:hidden}
+    .sidebar-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid #556b2f}
+    .sidebar-header h2{font-size:1.1rem;text-transform:uppercase;letter-spacing:.8px;color:#c5d4a1;white-space:nowrap}
+    .sidebar.collapsed .sidebar-header h2,.sidebar.collapsed .sidebar-menu{display:none}
+    .btn-toggle-sidebar{background:none;border:none;color:#c5d4a1;font-size:1.4rem;cursor:pointer;width:36px;height:36px;border-radius:6px}
+    .btn-toggle-sidebar:hover{background:#556b2f;color:#fff}
+    .sidebar.collapsed .sidebar-header{border-bottom:none;margin-bottom:0;padding-bottom:0;justify-content:center}
+    .sidebar-menu{list-style:none}
+    .sidebar-module{margin-bottom:10px}
+    .sidebar-module-title{width:100%;background:none;border:none;color:#eef3e4;font-size:.95rem;font-weight:600;text-align:left;padding:10px 12px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+    .sidebar-module-title:hover{background:#556b2f;color:#fff}
+    .sidebar-module-title.locked{color:#9aaa7a;cursor:not-allowed;opacity:.7}
+    .sidebar-sublist{list-style:none;padding-left:15px;margin-top:5px;display:none}
+    .sidebar-module.active .sidebar-sublist{display:block}
+    .sidebar-subitem{width:100%;background:none;border:none;color:#c5d4a1;font-size:.85rem;text-align:left;padding:8px 10px;border-radius:4px;cursor:pointer;display:block}
+    .sidebar-subitem:hover{color:#e8f0c8;background:rgba(255,255,255,.05)}
+    .main-content{flex:1;padding:30px 25px;max-width:1100px;width:100%;margin:0 auto}
+    .header-top{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:25px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .brand img{width:64px;height:64px;object-fit:contain}
+    .header-title h1{color:#3d4f21;font-size:2rem;margin-bottom:8px}
+    .header-title p{color:#6b7a52}
+    .btn-collapse-all{background:transparent;color:#556b2f;border:1px solid #c5d0a8;padding:6px 12px;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer}
+    .accordion-item{background:#fff;border-radius:8px;margin-bottom:20px;box-shadow:0 2px 8px rgba(61,79,33,.08);overflow:hidden;border:3px solid transparent}
+    .accordion-item.is-locked{background:#f4f6ef}
+    .accordion-header{width:100%;background:transparent;border:none;padding:20px 25px;font-size:1.15rem;font-weight:600;color:#1b1b1b;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+    .accordion-item.is-locked .accordion-header{cursor:not-allowed}
+    .lock-notice{font-size:.85rem;background:#efe9c8;color:#6b5b16;padding:6px 12px;border-radius:6px;font-weight:600}
+    .toggle-icon{width:32px;height:32px;background:#efe3c8;color:#6b5b16;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:bold;margin-left:15px}
+    .accordion-item.active>.accordion-header .toggle-icon,.doc-accordion.active>.doc-header .toggle-icon{transform:rotate(45deg)}
+    .accordion-body,.doc-body{max-height:0;overflow:hidden;transition:max-height .3s ease}
+    .accordion-content{padding:0 18px 25px;border-top:1px solid #e8eedc}
+    .section-block{margin-top:18px;width:100%}
+    .lesson-block+.lesson-block{border-top:2px solid #A0A0A0;padding-top:18px;margin-top:22px}
+    .lesson-text{line-height:1.6;color:#4a5a32;white-space:pre-wrap}
+    .video-responsive{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:8px;width:100%}
+    .video-responsive iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+    .audio-container{padding:12px 16px;width:100%}
+    audio.audio-player{width:100%;height:40px}
+    .doc-accordion{width:100%;border:1px solid #c5d0a8;border-radius:10px;overflow:hidden;background:#f4f6ef;margin-top:12px}
+    .doc-header{width:100%;background:#e8eedc;border:none;padding:12px 16px;font-size:.82rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#3d4f21;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+    .doc-header .toggle-icon{width:28px;height:28px;font-size:1.1rem;margin-left:8px}
+    .doc-frame-container{width:100%;height:min(80vh,920px);min-height:640px;background:#fff;border-top:1px solid #d7dfc6}
+    .doc-frame-container iframe{width:100%;height:100%;border:none;display:block}
+    .licao-frame{width:100%;min-height:980px;height:80vh;border:1px solid #d7dfc6;border-radius:8px;background:#fff}
+    .doc-footer{padding:10px 16px;background:#f4f6ef;border-top:1px solid #d7dfc6;text-align:right}
+    .btn-link-general{display:inline-flex;align-items:center;gap:8px;background:#556b2f;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none;font-weight:600;font-size:.82rem}
+    .materiais-bloqueados{width:100%;margin-top:12px;background:#efe9c8;color:#6b5b16;border:1px dashed #c9b86a;border-radius:8px;padding:14px 16px;font-size:.92rem;font-weight:600;text-align:center}
+    .empty-state{text-align:center;padding:40px;background:#fff;border-radius:8px;color:#6b7a52}
+    .lesson-title{font-size:1.05rem;color:#3d4f21;margin-bottom:8px}
+    @media(max-width:768px){
+      .app-layout{flex-direction:column}
+      .sidebar{width:100%;height:auto;position:relative}
+      .main-content{max-width:100%;padding:16px 10px}
+      .doc-frame-container{min-height:480px;height:70vh}
+    }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>📚 Módulos</h2>
+        <button class="btn-toggle-sidebar" onclick="toggleSidebar()">☰</button>
+      </div>
+      <ul class="sidebar-menu" id="sidebar-menu"></ul>
+    </aside>
+    <main class="main-content">
+      <div class="header-top">
+        <div class="brand">
+          <img src="logo-ipb.png" alt="IPB" onerror="this.src='https://commons.wikimedia.org/wiki/Special:FilePath/Ipb_logo.png'">
+          <div class="header-title">
+            <h1 id="course-title-display">Discipulado IPB</h1>
+            <p id="course-subtitle-display">Acesse os módulos e aulas abaixo</p>
+          </div>
+        </div>
+        <button class="btn-collapse-all" onclick="collapseAllModules()">▲ Fechar todos</button>
+      </div>
+      <div id="course-modules"></div>
+    </main>
+  </div>
+  <script>
+    // ============================================================
+    // CONFIGURAÇÃO DAS SÉRIES (MÓDULOS) E DATAS DE LIBERAÇÃO
+    // Edite as datas abaixo conforme necessário (formato ISO)
+    // As lições 1 a 24 são inseridas automaticamente a partir do GitHub
+    // ============================================================
+    const COURSE_TITLE = 'Discipulado IPB';
+    const COURSE_SUBTITLE = 'Acesse os módulos e aulas abaixo';
+    const VIDEO_URL_UNICO = 'https://youtu.be/m9Gtg3nzOfA';
+    const GITHUB_LESSON_BASE = 'https://raw.githubusercontent.com/emersonbaran-dev/Discipulado/main/';
+
+    const SERIES = [
+      {
+        title: 'Série 1 - Vida Nova',
+        description: 'Boas Novas, a Nova Vida e o Senhorio de Cristo.',
+        releaseDate: '2020-01-01T00:00:00',
+        lessonFrom: 1,
+        lessonTo: 3
+      },
+      {
+        title: 'Série 2 - O Discípulo',
+        description: 'Aquele que Aprende, aquele que Obedece e aquele que se Entrega.',
+        releaseDate: '2020-01-01T00:00:00',
+        lessonFrom: 4,
+        lessonTo: 6
+      },
+      {
+        title: 'Série 3 - Comunhão',
+        description: 'Comunhão na Palavra, pela Oração e na Igreja.',
+        releaseDate: '2020-01-01T00:00:00',
+        lessonFrom: 7,
+        lessonTo: 9
+      },
+      {
+        title: 'Série 4 - Trindade',
+        description: 'Deus Pai, Deus Filho e Deus Espírito Santo.',
+        releaseDate: '2020-01-01T00:00:00',
+        lessonFrom: 10,
+        lessonTo: 12
+      },
+      {
+        title: 'Série 5 - Amadurecimento',
+        description: 'Virtudes, a Luta contra o Pecado e o Fruto do Espírito.',
+        releaseDate: '2020-01-01T00:00:00',
+        lessonFrom: 13,
+        lessonTo: 15
+      },
+      {
+        title: 'Série 6 - Doutrina Bíblica',
+        description: 'Criação e Queda, Redenção e Consumação, 5 Princípios da Fé Reformada.',
+        releaseDate: '2020-01-01T00:00:00',
+        lessonFrom: 16,
+        lessonTo: 18
+      },
+      {
+        title: 'Série 7 - Testemunho',
+        description: 'Testemunho - Sal e Luz, Evangelização e Missões.',
+        releaseDate: '2020-01-01T00:00:00',
+        lessonFrom: 19,
+        lessonTo: 21
+      },
+      {
+        title: 'Série 8 - A Igreja',
+        description: 'A Igreja do Senhor, a Igreja e a Comunhão, a Igreja e o Compromisso.',
+        releaseDate: '2020-01-01T00:00:00',
+        lessonFrom: 22,
+        lessonTo: 24
+      }
+    ];
+
+    // Títulos conhecidos das lições (extraídos do GitHub)
+    const LESSON_TITLES = {
+      1: 'Lição 01 - Boas Novas',
+      2: 'Lição 02 - A Nova Vida',
+      3: 'Lição 03 - O Senhorio de Cristo',
+      4: 'Lição 04 - Aquele que Aprende',
+      5: 'Lição 05 - Aquele que Obedece',
+      6: 'Lição 06 - Aquele que se Entrega',
+      7: 'Lição 07 - Comunhão na Palavra',
+      8: 'Lição 08 - Comunhão pela Oração',
+      9: 'Lição 09 - Comunhão na Igreja',
+      10: 'Lição 10 - Deus Pai',
+      11: 'Lição 11 - Deus Filho',
+      12: 'Lição 12 - Deus Espírito Santo',
+      13: 'Lição 13 - Virtudes',
+      14: 'Lição 14 - A Luta Contra o Pecado',
+      15: 'Lição 15 - O Fruto do Espírito',
+      16: 'Lição 16 - Criação e Queda',
+      17: 'Lição 17 - Redenção e Consumação',
+      18: 'Lição 18 - 5 Princípios da Fé Reformada',
+      19: 'Lição 19 - Testemunho - Sal e Luz',
+      20: 'Lição 20 - Testemunho - Evangelização',
+      21: 'Lição 21 - Testemunho - Missões',
+      22: 'Lição 22 - A Igreja do Senhor',
+      23: 'Lição 23 - A Igreja e a Comunhão',
+      24: 'Lição 24 - A Igreja e o Compromisso'
+    };
+
+    function buildModules() {
+      return SERIES.map((serie, idx) => {
+        const lessons = [];
+        for (let n = serie.lessonFrom; n <= serie.lessonTo; n++) {
+          const numStr = String(n).padStart(2, '0');
+          lessons.push({
+            title: LESSON_TITLES[n] || ('Lição ' + numStr),
+            description: '',
+            firstHtmlPage: GITHUB_LESSON_BASE + 'DiscipuladoLicao' + numStr + '.html',
+            firstHtmlTitle: 'Lição ' + numStr,
+            videoUrl: VIDEO_URL_UNICO,
+            videoTitle: 'Vídeo da ' + (LESSON_TITLES[n] || 'Lição ' + numStr),
+            lockLinksUntilLessonSubmit: true
+          });
+        }
+        return {
+          title: serie.title,
+          description: serie.description,
+          releaseDate: serie.releaseDate,
+          lessons: lessons
+        };
+      });
+    }
+
+    const MODULES = buildModules();
+    const LS_UNLOCK_PREFIX = 'ipb_discipulado_unlocked_';
+    const LS_ACCESS_LOG = 'ipb_discipulado_access_log';
+
+    // Helpers seguros para localStorage (evita SecurityError em ambiente sandboxed)
+    function lsGet(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function lsSet(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) {}
+    }
+    function lsGetJSON(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v ? JSON.parse(v) : fallback;
+      } catch (e) { return fallback; }
+    }
+    function lsSetJSON(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+
+    const CORES_TITULO_MODULO = ['#C8E6C9','#E3F2FD','#FFFDE7','#FFF3E0','#FFEBEE','#FCE4EC','#F3E5F5','#EFEBE9'];
+    function corTituloModulo(i) { return CORES_TITULO_MODULO[i % 8]; }
+
+    const videosLiberados = new Set();
+
+    function chaveLiberacao(m, l) { return LS_UNLOCK_PREFIX + m + '_' + l; }
+    function materiaisLiberados(lesson, m, l) {
+      if (!lesson.firstHtmlPage && !lesson.lockLinksUntilLessonSubmit) return true;
+      return videosLiberados.has(m + '-' + l) || lsGet(chaveLiberacao(m, l)) === '1';
+    }
+    function iframeDaLicao(m, l) { return document.querySelector('#doc-item-' + m + '-' + l + '-html iframe.licao-frame'); }
+
+    function todasAlternativasFeitas(doc) {
+      if (!doc) return false;
+      // Apenas verifica se todas as questões de múltipla escolha (as 4 opções) foram marcadas
+      const radios = Array.from(doc.querySelectorAll('input[type="radio"]'));
+      if (!radios.length) return false;
+      const grupos = new Map();
+      radios.forEach((r, idx) => {
+        let key = r.name;
+        if (!key) {
+          const bloco = r.closest('[data-questao], .questao, .pergunta, .question, fieldset, .item-questao, .q-item, .bloco-questao, .alternativas');
+          key = bloco ? 'bloco-' + (bloco.id || bloco.getAttribute('data-questao') || Array.prototype.indexOf.call(bloco.parentNode.children, bloco)) : 'radio-' + idx;
+        }
+        if (!grupos.has(key)) grupos.set(key, []);
+        grupos.get(key).push(r);
+      });
+      for (const grupo of grupos.values()) {
+        if (!grupo.some(r => r.checked)) return false;
+      }
+      return true;
+    }
+
+    function licaoEstaCompleta(iframe) {
+      try {
+        if (!iframe) return false;
+        const win = iframe.contentWindow;
+        const doc = iframe.contentDocument || (win && win.document);
+        if (win && typeof win.todasRespostasPreenchidas === 'function') return !!win.todasRespostasPreenchidas();
+        if (win && typeof win.verificarRespostasCompletas === 'function') return !!win.verificarRespostasCompletas();
+        if (win && win.LICAO_COMPLETA === true) return true;
+        return todasAlternativasFeitas(doc);
+      } catch (e) { return false; }
+    }
+
+    function registrarAcesso(tipo, m, l, extra) {
+      try {
+        const log = lsGetJSON(LS_ACCESS_LOG, []);
+        log.push({
+          tipo: tipo,
+          modulo: m,
+          licao: l,
+          extra: extra || '',
+          data: new Date().toISOString()
+        });
+        // Mantém apenas os últimos 500 registros
+        if (log.length > 500) log.splice(0, log.length - 500);
+        lsSetJSON(LS_ACCESS_LOG, log);
+      } catch (e) {}
+    }
+
+    function tentarLiberarMateriais(m, l) {
+      const iframe = iframeDaLicao(m, l);
+      if (!licaoEstaCompleta(iframe)) {
+        alert('Responda todas as alternativas da lição antes de clicar em Corrigir Respostas.');
+        return false;
+      }
+      marcarMateriaisLiberados(m, l);
+      registrarAcesso('licao_completa', m, l);
+      return true;
+    }
+
+    function marcarMateriaisLiberados(m, l) {
+      videosLiberados.add(m + '-' + l);
+      lsSet(chaveLiberacao(m, l), '1');
+      liberarMateriaisNaTela(m, l);
+      const iframe = iframeDaLicao(m, l);
+      if (iframe && iframe.contentWindow) {
+        try { iframe.contentWindow.postMessage({ type: 'LIBERAR_PDF' }, '*'); } catch (e) {}
+      }
+    }
+    window.liberarVideoAula = function(m, l) { tentarLiberarMateriais(m, l); };
+
+    function ehPdf(url) { return /\.pdf(\?|#|$)/i.test(url || ''); }
+    function isLocked(dateStr) { return dateStr ? new Date() < new Date(dateStr) : false; }
+    function formatYouTubeUrl(url) {
+      const match = (url || '').match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/);
+      return (match && match[2].length === 11) ? 'https://www.youtube.com/embed/' + match[2] : null;
+    }
+    function formatGoogleDocsEmbedUrl(url) {
+      if (!url) return null;
+      const fileId = (url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || [])[1];
+      if (fileId) return 'https://drive.google.com/file/d/' + fileId + '/preview';
+      const docId = (url.match(/\/document\/d\/([a-zA-Z0-9_-]+)/) || [])[1];
+      if (docId) return 'https://docs.google.com/document/d/' + docId + '/preview';
+      const presId = (url.match(/\/presentation\/d\/([a-zA-Z0-9_-]+)/) || [])[1];
+      if (presId) return 'https://docs.google.com/presentation/d/' + presId + '/embed?start=false&loop=false';
+      const sheetId = (url.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/) || [])[1];
+      if (sheetId) return 'https://docs.google.com/spreadsheets/d/' + sheetId + '/preview';
+      if (url.includes('docs.google.com') || url.includes('drive.google.com')) return url.replace(/\/pub(\?.*)?$/, '/preview').replace(/\/edit(\?.*)?$/, '/preview').replace(/\/view(\?.*)?$/, '/preview');
+      return null;
+    }
+    function isAudioUrl(url) { return /\.(mp3|wav|ogg|m4a|aac)(\?|#|$)/i.test(url || '') || /audio|sound/i.test(url || ''); }
+    function avisoMateriaisBloqueados() { return '<div class="materiais-bloqueados">🔒 Vídeo e documentos só liberam depois de responder <strong>todas as alternativas</strong> e clicar em <strong>Corrigir Respostas</strong>.</div>'; }
+    function estiloBarraModulo(cor) { return 'background:' + cor + ';'; }
+    function htmlDoVideoLiberado(lesson, m, l, corTitulo) {
+      const yt = formatYouTubeUrl(lesson.videoUrl);
+      const cor = corTitulo || corTituloModulo(m);
+      return '<div class="doc-accordion" id="doc-item-' + m + '-' + l + '-video"><button class="doc-header" style="' + estiloBarraModulo(cor) + '" onclick="toggleDocAccordion(' + m + ',' + l + ',\'video\')"><span>🎬 ' + (lesson.videoTitle || 'Vídeo da aula') + '</span><span class="toggle-icon">×</span></button><div class="doc-body" id="doc-body-' + m + '-' + l + '-video"><div>' + (yt ? '<div class="video-responsive"><iframe src="' + yt + '" allowfullscreen></iframe></div>' : '<a class="btn-link-general" href="' + lesson.videoUrl + '" target="_blank">Abrir vídeo</a>') + '</div></div></div>';
+    }
+    function renderMaterialItem(item, m, l, i, corTitulo) {
+      const titulo = item.subtitle || item.title || 'Material';
+      const key = 'link' + i;
+      const cor = corTitulo || corTituloModulo(m);
+      if (isLocked(item.releaseDate)) return '<div class="doc-accordion"><div class="doc-header" style="cursor:not-allowed;color:#6b7a52;' + estiloBarraModulo(cor) + '"><span>🔒 ' + titulo + '</span><div class="lock-notice">Disponível em: ' + new Date(item.releaseDate).toLocaleString('pt-BR') + '</div></div></div>';
+      const yt = formatYouTubeUrl(item.url), docs = formatGoogleDocsEmbedUrl(item.url), audio = isAudioUrl(item.url), pdf = ehPdf(item.url);
+      const cabeca = '<div class="doc-accordion" id="doc-item-' + m + '-' + l + '-' + key + '"><button class="doc-header" style="' + estiloBarraModulo(cor) + '" onclick="toggleDocAccordion(' + m + ',' + l + ',\'' + key + '\')">';
+      const fecha = '<span class="toggle-icon">×</span></button><div class="doc-body" id="doc-body-' + m + '-' + l + '-' + key + '">';
+      if (docs) return cabeca + '<span>📄 ' + titulo + '</span>' + fecha + '<div class="doc-frame-container"><iframe src="' + docs + '" allow="autoplay"></iframe></div><div class="doc-footer"><a href="' + item.url + '" target="_blank" class="btn-link-general">↗ Abrir original</a></div></div></div>';
+      if (pdf) return cabeca + '<span>📄 ' + titulo + '</span>' + fecha + '<div class="doc-frame-container"><iframe src="' + item.url + (item.url.indexOf('#') >= 0 ? '' : '#view=FitH') + '"></iframe></div><div class="doc-footer"><a href="' + item.url + '" target="_blank" class="btn-link-general">↗ Abrir original</a></div></div></div>';
+      if (yt) return cabeca + '<span>🎬 ' + titulo + '</span>' + fecha + '<div><div class="video-responsive"><iframe src="' + yt + '" allowfullscreen></iframe></div></div></div></div>';
+      if (audio) return cabeca + '<span>🎧 ' + titulo + '</span>' + fecha + '<div class="audio-container"><audio class="audio-player" controls src="' + item.url + '"></audio></div></div></div>';
+      return cabeca + '<span>🔗 ' + titulo + '</span>' + fecha + '<div style="padding:15px"><a href="' + (item.url || '#') + '" target="_blank" class="btn-link-general">Abrir material</a></div></div></div>';
+    }
+    function htmlDosLinks(lesson, m, l, cor) { return (!lesson.links || !lesson.links.length) ? '' : lesson.links.map((item, i) => renderMaterialItem(item, m, l, i, cor)).join(''); }
+    function liberarMateriaisNaTela(m, l) {
+      const lesson = (MODULES[m] && MODULES[m].lessons && MODULES[m].lessons[l]) || null;
+      if (!lesson) return;
+      const wrap = document.getElementById('video-wrap-' + m + '-' + l);
+      if (wrap) wrap.innerHTML = (lesson.videoUrl ? htmlDoVideoLiberado(lesson, m, l) : '') + htmlDosLinks(lesson, m, l);
+      const item = document.getElementById('item-' + m), body = document.getElementById('body-' + m);
+      if (item && body) { item.classList.add('active'); body.style.maxHeight = (body.scrollHeight + 4000) + 'px'; }
+    }
+    function ehBotaoCorrigir(btn) { return (((btn.innerText || btn.value || '') + ' ' + (btn.id || '') + ' ' + (btn.name || '') + ' ' + (btn.className || '')).toUpperCase().includes('CORRIGIR RESPOSTAS') || btn.id === 'btnCorrigir'); }
+
+    function gerarPdfDaLicao(iframe) {
+      var win = iframe.contentWindow;
+      var doc = iframe.contentDocument || (win && win.document);
+      var src = doc && doc.getElementById('licaoImpressao');
+      if (!src || typeof html2pdf !== 'function') { alert('Não foi possível gerar o PDF. Tente novamente.'); return; }
+      try { if (typeof win.gravarCache === 'function') win.gravarCache(); } catch (e) {}
+
+      var antigo = document.getElementById('__pdfCloneWrap');
+      if (antigo) antigo.remove();
+
+      var W = 650;
+      var wrap = document.createElement('div');
+      wrap.id = '__pdfCloneWrap';
+      wrap.style.cssText = 'position:absolute;left:0;top:0;width:' + W + 'px;background:#fff;z-index:2147483646;pointer-events:none;';
+
+      doc.querySelectorAll('style').forEach(function(st) { wrap.appendChild(st.cloneNode(true)); });
+      var extra = document.createElement('style');
+      extra.textContent = '#__pdfCloneWrap,#__pdfCloneWrap *{box-sizing:border-box}#__pdfCloneWrap .container{width:' + W + 'px!important;max-width:' + W + 'px!important;margin:0!important;padding:14px 16px!important;box-shadow:none!important;border-radius:0!important}#__pdfCloneWrap .header-container img{position:relative!important;left:auto!important;height:48px!important;display:block;margin:0 auto 8px}#__pdfCloneWrap #btnPdf,#__pdfCloneWrap #btnCorrigir,#__pdfCloneWrap .btn-pdf,#__pdfCloneWrap .btn-corrigir{display:none!important}#__pdfCloneWrap .question-group{page-break-inside:avoid;break-inside:avoid}';
+      wrap.appendChild(extra);
+
+      var clone = src.cloneNode(true);
+      clone.style.width = W + 'px';
+      clone.style.maxWidth = W + 'px';
+      clone.style.margin = '0';
+      clone.style.boxShadow = 'none';
+      clone.querySelectorAll('#btnPdf,#btnCorrigir,.btn-pdf,.btn-corrigir').forEach(function(el) { el.remove(); });
+      clone.querySelectorAll('img').forEach(function(img) { img.removeAttribute('crossorigin'); img.src = 'logo-ipb.png'; });
+
+      var origLabs = src.querySelectorAll('.alternativas label');
+      var cloneLabs = clone.querySelectorAll('.alternativas label');
+      origLabs.forEach(function(lab, i) { if (cloneLabs[i]) cloneLabs[i].className = lab.className; });
+      var origCampos = src.querySelectorAll('input,textarea,select');
+      var cloneCampos = clone.querySelectorAll('input,textarea,select');
+      origCampos.forEach(function(inp, i) {
+        var c = cloneCampos[i]; if (!c) return;
+        if (inp.type === 'checkbox' || inp.type === 'radio') c.checked = inp.checked; else c.value = inp.value;
+      });
+
+      wrap.appendChild(clone);
+      document.documentElement.appendChild(wrap);
+
+      var nome = 'Aluno';
+      try { if (typeof win.val === 'function') nome = String(win.val('nomePessoa') || 'Aluno'); } catch (e) {}
+      nome = String(nome).replace(/\s+/g, '_');
+      var nLicao = '01';
+      try { var mx = String((win.location && win.location.pathname) || '').match(/Licao(\d+)/i); if (mx) nLicao = mx[1]; } catch (e) {}
+
+      html2pdf().set({
+        margin: [10, 10, 10, 10],
+        filename: 'Licao' + nLicao + '-' + nome + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+          scale: 2,
+          useCORS: false,
+          allowTaint: false,
+          backgroundColor: '#ffffff',
+          logging: false,
+          scrollX: 0,
+          scrollY: 0,
+          x: 0,
+          y: 0,
+          width: W,
+          windowWidth: W
+        },
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['.question-group', '.section-title', '.final-note'] },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(clone).save().then(function() { wrap.remove(); }).catch(function() {
+        wrap.remove();
+        alert('Não foi possível gerar o PDF. Tente novamente.');
+      });
+    }
+
+    function corrigirGeracaoPdf(iframe) {
+      try {
+        var win = iframe.contentWindow;
+        if (!win || win.__pdfCorrigido) return;
+        win.__pdfCorrigido = true;
+        win.baixarPdf = function() {
+          if (!licaoEstaCompleta(iframe)) { alert('Responda todas as alternativas da lição antes de baixar o PDF.'); return false; }
+          gerarPdfDaLicao(iframe);
+          return false;
+        };
+      } catch (e) {}
+    }
+    function bloquearDownloadPdfAteCompletar(iframe) {
+      try {
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+        const bloquear = function(ev) {
+          const btn = ev.currentTarget;
+          const texto = ((btn.innerText || btn.value || '') + ' ' + (btn.id || '') + ' ' + (btn.className || '')).toUpperCase();
+          if (!(texto.includes('PDF') || texto.includes('BAIXAR') || texto.includes('DOWNLOAD'))) return;
+          if (!licaoEstaCompleta(iframe)) { ev.preventDefault(); ev.stopImmediatePropagation(); alert('Responda todas as alternativas da lição antes de baixar o PDF.'); return false; }
+        };
+        doc.querySelectorAll('button, input[type="button"], input[type="submit"], a').forEach(btn => {
+          if (btn.dataset.pdfGateBound === '1') return;
+          const texto = ((btn.innerText || btn.value || '') + ' ' + (btn.id || '') + ' ' + (btn.className || '')).toUpperCase();
+          if (!(texto.includes('PDF') || texto.includes('BAIXAR') || texto.includes('DOWNLOAD'))) return;
+          btn.dataset.pdfGateBound = '1'; btn.addEventListener('click', bloquear, true);
+        });
+      } catch (e) {}
+    }
+    function conectarFormularioLicao(m, l, iframe) {
+      try {
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+        corrigirGeracaoPdf(iframe); bloquearDownloadPdfAteCompletar(iframe);
+        const tentar = function(ev) {
+          if (!licaoEstaCompleta(iframe)) { if (ev) { ev.preventDefault(); ev.stopPropagation(); } alert('Responda todas as alternativas da lição antes de clicar em Corrigir Respostas.'); return; }
+          marcarMateriaisLiberados(m, l);
+          registrarAcesso('corrigir_respostas', m, l);
+        };
+        doc.querySelectorAll('button, input[type="button"], input[type="submit"], a').forEach(btn => {
+          if (!ehBotaoCorrigir(btn) || btn.dataset.unlockBound === '1') return;
+          btn.dataset.unlockBound = '1'; btn.addEventListener('click', tentar, true);
+        });
+        iframe.contentWindow.liberarVideoAula = function() { tentarLiberarMateriais(m, l); };
+        registrarAcesso('licao_aberta', m, l);
+      } catch (e) {}
+    }
+
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
+    function loadCourseHeaderInfo() {
+      document.getElementById('course-title-display').innerText = COURSE_TITLE;
+      document.getElementById('course-subtitle-display').innerText = COURSE_SUBTITLE;
+    }
+    function renderCourse() {
+      const container = document.getElementById('course-modules');
+      const sidebarMenu = document.getElementById('sidebar-menu');
+      const modules = MODULES;
+      if (!modules.length) {
+        container.innerHTML = '<div class="empty-state"><h3>Nenhum módulo cadastrado ainda.</h3></div>';
+        sidebarMenu.innerHTML = '<li style="color:#c5d4a1;font-size:.85rem;padding:10px">Sem conteúdo.</li>';
+        return;
+      }
+      sidebarMenu.innerHTML = modules.map((module, m) => {
+        if (isLocked(module.releaseDate)) return '<li class="sidebar-module"><button class="sidebar-module-title locked" disabled>🔒 ' + module.title + '</button></li>';
+        const sub = (module.lessons || []).map((lesson, l) => {
+          if (isLocked(lesson.releaseDate)) return '<li><button class="sidebar-subitem" disabled>🔒 ' + lesson.title + '</button></li>';
+          let extra = '';
+          if (lesson.firstHtmlPage) extra += '<li><button class="sidebar-subitem" onclick="handleSidebarSubitemClick(' + m + ',' + l + ',\'html\')">📋 ' + (lesson.firstHtmlTitle || lesson.firstHtmlPage.replace('.html', '')) + '</button></li>';
+          if (lesson.videoUrl && materiaisLiberados(lesson, m, l)) extra += '<li><button class="sidebar-subitem" onclick="abrirVideo(' + m + ',' + l + ')">🎬 ' + (lesson.videoTitle || 'Vídeo da aula') + '</button></li>';
+          if (materiaisLiberados(lesson, m, l) && lesson.links) {
+            extra += lesson.links.map((item, i) => isLocked(item.releaseDate) ? '' : '<li><button class="sidebar-subitem" onclick="handleSidebarSubitemClick(' + m + ',' + l + ',\'link' + i + '\')">🔗 ' + (item.subtitle || item.title || 'Material') + '</button></li>').join('');
+          }
+          return '<li><button class="sidebar-subitem" onclick="handleSidebarLessonClick(' + m + ',' + l + ')">' + lesson.title + '</button></li>' + extra;
+        }).join('');
+        return '<li class="sidebar-module" id="sidebar-mod-' + m + '"><button class="sidebar-module-title" onclick="toggleSidebarModule(' + m + ')"><span>' + module.title + '</span><span>▾</span></button><ul class="sidebar-sublist">' + sub + '</ul></li>';
+      }).join('');
+      container.innerHTML = modules.map((module, m) => {
+        const cor = corTituloModulo(m), borda = 'border:3px solid ' + cor + ';';
+        if (isLocked(module.releaseDate)) return '<div class="accordion-item is-locked" id="item-' + m + '" style="' + borda + '"><div class="accordion-header" style="background:' + cor + '"><span>🔒 ' + module.title + '</span><div class="lock-notice">Disponível em: ' + new Date(module.releaseDate).toLocaleString('pt-BR') + '</div></div></div>';
+        const lessons = (module.lessons || []).map((lesson, l) => renderLessonBlock(module, m, lesson, l, cor)).join('');
+        return '<div class="accordion-item" id="item-' + m + '" style="' + borda + '"><button class="accordion-header" style="background:' + cor + '" onclick="toggleAccordion(' + m + ')"><span>' + module.title + '</span><span class="toggle-icon">+</span></button><div class="accordion-body" id="body-' + m + '"><div class="accordion-content">' + (module.description ? '<p class="lesson-text">' + module.description + '</p>' : '') + (lessons || '<p class="lesson-text">Nenhuma lição neste módulo.</p>') + '</div></div></div>';
+      }).join('');
+    }
+    function renderLessonBlock(module, m, lesson, l, corTitulo) {
+      const cor = corTitulo || corTituloModulo(m);
+      if (isLocked(lesson.releaseDate)) return '<div class="section-block lesson-block" id="lesson-' + m + '-' + l + '"><div class="doc-accordion"><div class="doc-header" style="cursor:not-allowed;color:#6b7a52;' + estiloBarraModulo(cor) + '"><span>🔒 ' + lesson.title + '</span><div class="lock-notice">Disponível em: ' + new Date(lesson.releaseDate).toLocaleString('pt-BR') + '</div></div></div></div>';
+      const liberado = materiaisLiberados(lesson, m, l);
+      const precisa = !!(lesson.firstHtmlPage || lesson.lockLinksUntilLessonSubmit);
+      const src = lesson.firstHtmlPage ? (lesson.firstHtmlPage + '?lessonIndex=' + m + '-' + l) : '';
+      const licao = lesson.firstHtmlPage ? '<div class="doc-accordion" id="doc-item-' + m + '-' + l + '-html"><button class="doc-header" style="' + estiloBarraModulo(cor) + '" onclick="toggleDocAccordion(' + m + ',' + l + ',\'html\')"><span>📋 ' + (lesson.firstHtmlTitle || lesson.firstHtmlPage.replace('.html', '')) + '</span><span class="toggle-icon">×</span></button><div class="doc-body" id="doc-body-' + m + '-' + l + '-html"><iframe class="licao-frame" id="iframe-licao-' + m + '-' + l + '" data-src="' + lesson.firstHtmlPage + '" onload="conectarFormularioLicao(' + m + ',' + l + ', this)"></iframe></div></div>' : '';
+      let extras = '<div class="section-block" id="video-wrap-' + m + '-' + l + '">';
+      if (precisa && !liberado && (lesson.videoUrl || (lesson.links && lesson.links.length))) extras += avisoMateriaisBloqueados();
+      else extras += (lesson.videoUrl && (!precisa || liberado) ? htmlDoVideoLiberado(lesson, m, l, cor) : '') + ((!precisa || liberado) ? htmlDosLinks(lesson, m, l, cor) : '');
+      extras += '</div>';
+      return '<div class="section-block lesson-block" id="lesson-' + m + '-' + l + '"><h3 class="lesson-title">' + lesson.title + '</h3>' + (lesson.description ? '<p class="lesson-text">' + lesson.description + '</p>' : '') + licao + extras + '</div>';
+    }
+    function collapseAllModules() {
+      document.querySelectorAll('.doc-accordion.active, .accordion-item.active').forEach(item => {
+        item.classList.remove('active');
+        const body = item.querySelector('.doc-body, .accordion-body');
+        if (body) body.style.maxHeight = null;
+      });
+    }
+    function toggleSidebarModule(i) { const el = document.getElementById('sidebar-mod-' + i); if (el) el.classList.toggle('active'); openAccordion(i); scrollToElement('item-' + i); registrarAcesso('modulo_aberto', i, null); }
+    function handleSidebarLessonClick(m, l) { openAccordion(m); scrollToElement('lesson-' + m + '-' + l); registrarAcesso('licao_sidebar', m, l); }
+    function handleSidebarSubitemClick(m, l, key) { openAccordion(m); setTimeout(() => toggleDocAccordion(m, l, key), 120); }
+    function abrirVideo(m, l) {
+      const lesson = ((MODULES[m] || {}).lessons || [])[l] || {};
+      if (!materiaisLiberados(lesson, m, l)) return;
+      openAccordion(m); setTimeout(() => toggleDocAccordion(m, l, 'video'), 150);
+      registrarAcesso('video_aberto', m, l);
+    }
+    function scrollToElement(id) { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    function openAccordion(i) {
+      const item = document.getElementById('item-' + i), body = document.getElementById('body-' + i);
+      if (item && body && !item.classList.contains('is-locked') && !item.classList.contains('active')) { item.classList.add('active'); body.style.maxHeight = (body.scrollHeight + 4000) + 'px'; }
+    }
+    function toggleAccordion(i) {
+      const item = document.getElementById('item-' + i), body = document.getElementById('body-' + i);
+      if (!item || item.classList.contains('is-locked')) return;
+      if (item.classList.contains('active')) { item.classList.remove('active'); body.style.maxHeight = null; }
+      else { item.classList.add('active'); body.style.maxHeight = (body.scrollHeight + 4000) + 'px'; }
+      registrarAcesso('accordion_toggle', i, null);
+    }
+    function toggleDocAccordion(m, l, key) {
+      const item = document.getElementById('doc-item-' + m + '-' + l + '-' + key);
+      const body = document.getElementById('doc-body-' + m + '-' + l + '-' + key);
+      const main = document.getElementById('body-' + m);
+      if (!item || !body) return;
+      if (item.classList.contains('active')) { item.classList.remove('active'); body.style.maxHeight = null; }
+      else {
+        item.classList.add('active');
+        const extra = body.querySelector('.doc-frame-container') ? 980 : 120;
+        body.style.maxHeight = (body.scrollHeight + extra) + 'px';
+        if (main) main.style.maxHeight = (main.scrollHeight + body.scrollHeight + extra + 200) + 'px';
+        // Carrega a lição via blob se for o HTML da lição
+        if (key === 'html') carregarLicaoComoBlob(m, l);
+      }
+    }
+
+    async function carregarLicaoComoBlob(m, l) {
+      const iframe = document.getElementById('iframe-licao-' + m + '-' + l);
+      if (!iframe || iframe.dataset.loaded === '1') return;
+      const url = iframe.dataset.src;
+      if (!url) return;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Falha ao buscar lição');
+        const html = await res.text();
+        const blob = new Blob([html], { type: 'text/html' });
+        const blobUrl = URL.createObjectURL(blob);
+        iframe.src = blobUrl;
+        iframe.dataset.loaded = '1';
+      } catch (e) {
+        iframe.srcdoc = '<div style="padding:40px;text-align:center;color:#666;">Não foi possível carregar a lição. Verifique a conexão.</div>';
+      }
+    }
+    window.addEventListener('message', function(event) {
+      if (!event.data || event.data.type !== 'CORRIGIR_RESPOSTAS') return;
+      const p = String(event.data.lessonIndex || '').split('-');
+      const m = Number(p[0]), l = Number(p[1]);
+      if (Number.isNaN(m) || Number.isNaN(l)) return;
+      if (event.data.completo === false || event.data.todasFeitas === false) { alert('Responda todas as alternativas da lição antes de clicar em Corrigir Respostas.'); return; }
+      tentarLiberarMateriais(m, l);
+    });
+
+    // Carrega estado de liberação do localStorage (cache do navegador)
+    function carregarEstadoCache() {
+      MODULES.forEach((mod, m) => {
+        (mod.lessons || []).forEach((les, l) => {
+          if (lsGet(chaveLiberacao(m, l)) === '1') {
+            videosLiberados.add(m + '-' + l);
+          }
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      carregarEstadoCache();
+      loadCourseHeaderInfo();
+      renderCourse();
+      registrarAcesso('pagina_carregada', null, null);
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) registrarAcesso('pagina_visivel', null, null); });
+  </script>
+</body>
+</html>
